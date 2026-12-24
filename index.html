@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexMint</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ padding:25px 18px;
+}
+h1{color:#55e6a5;font-size:32px;margin:12px}
+.sub{color:#9ba9bb}
+.balance{font-size:42px;font-weight:bold;margin:25px}
+.coin{
+ width:190px;height:190px;border-radius:50%;
+ background:linear-gradient(145deg,#ffe58a,#e99b18);
+ border:8px solid #ffcf54;
+ color:#7b4800;font-size:90px;
+ display:flex;align-items:center;justify-content:center;
+ margin:25px auto;cursor:pointer;
+ box-shadow:0 0 35px #eaa52a55;
+ user-select:none;
+}
+.coin:active{transform:scale(.94)}
+.info{background:#1c293c;padding:16px;border-radius:15px;margin:14px 0}
+.bar{height:12px;background:#344258;border-radius:20px;overflow:hidden;margin-top:10px}
+.fill{height:100%;background:#55e6a5;width:100%}
+button{
+ width:100%;padding:16px;border:0;border-radius:13px;
+ background:#55e6a5;color:#10251e;font-size:17px;
+ font-weight:bold;margin-top:12px;cursor:pointer;
+}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<h1>🌌 NexMint</h1>
+<div class="sub">Tap • Earn • Grow</div>
+
+<div class="info">
+ <div class="sub">YOUR BALANCE</div>
+ <div class="balance">🪙 <span id="balance">0</span></div>
+</div>
+
+<div class="coin" id="coin">N</div>
+<div class="sub">TAP TO EARN COINS</div>
+
+<div class="info">
+ <div>⚡ Energy: <span id="energy">500</span>/500</div>
+ <div class="bar"><div class="fill" id="energyBar"></div></div>
+</div>
+
+<button id="daily">🎁 Claim Daily Bonus</button>
+<div class="info">
+ <div class="sub">Daily reward</div>
+ <h2>+500 🪙</h2>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let balance = Number(localStorage.getItem("nex_balance") || 0);
+let energy = Number(localStorage.getItem("nex_energy") || 500);
+let lastTime = Number(localStorage.getItem("nex_time") || Date.now());
+let lastDaily = localStorage.getItem("nex_daily") || "";
+
+const today = () => new Date().toLocaleDateString("en-CA");
+
+function save(){
+ localStorage.setItem("nex_balance",balance);
+ localStorage.setItem("nex_energy",energy);
+ localStorage.setItem("nex_time",Date.now());
+}
+
+function render(){
+ document.getElementById("balance").textContent=balance;
+ document.getElementById("energy").textContent=energy;
+ document.getElementById("energyBar").style.width=(energy/500*100)+"%";
+ document.getElementById("daily").disabled=lastDaily===today();
+ document.getElementById("daily").textContent=
+ lastDaily===today()?"✅ Bonus claimed":"🎁 Claim Daily Bonus";
+}
+
+document.getElementById("coin").addEventListener("click",()=>{
+ if(energy<=0)return;
+ balance++;
+ energy--;
+ save();
+ render();
+ tg?.HapticFeedback?.impactOccurred("light");
+});
+
+document.getElementById("daily").addEventListener("click",()=>{
+ if(lastDaily===today())return;
+ balance+=500;
+ lastDaily=today();
+ localStorage.setItem("nex_daily",lastDaily);
+ save();
+ render();
+ tg?.HapticFeedback?.notificationOccurred("success");
+});
+
+setInterval(()=>{
+ if(energy<500){
+  energy=Math.min(500,energy+1);
+  save();
+  render();
+ }
+},3000);
+
+const recovered=Math.floor((Date.now()-lastTime)/3000);
+energy=Math.min(500,energy+Math.max(0,recovered));
+save();
+render();
+</script>
+</body>
+</html>
